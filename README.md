@@ -20,11 +20,10 @@
 ## Slingshot (web app)
 10 levels plus a sandbox. Real inverse-square gravity, moving moons and targets, black holes, repulsors, asteroid belts, star ratings saved in localStorage, synthesized sound effects. Every level was checked as beatable with a brute-force solver (`window.__solve(levelIndex)` in the console).
 
-## Before you submit
-1. Social links point to LinkedIn and github.com/jjohnston17.
-2. Publish on GitHub Pages:
-   - Create a public repo (e.g. `your-username.github.io` or any name).
-   - Upload the **contents** of this folder (so `index.html` is at the repo root).
-   - Settings → Pages → Source: "Deploy from a branch" → `main` / `(root)` → Save.
-   - URLs: `https://<user>.github.io/<repo>/`, `.../cosmos/` (scratch page), `.../app/slingshot.html` (app).
-3. The YouTube video only plays once the site is hosted (as the assignment notes).
+## Live site
+- Professional homepage: https://jjohnston17.github.io/portfolio/
+- Résumé: https://jjohnston17.github.io/portfolio/resume.html
+- From-scratch page: https://jjohnston17.github.io/portfolio/cosmos/
+- Web app: https://jjohnston17.github.io/portfolio/app/slingshot.html
+
+Hosted on GitHub Pages from the `main` branch.
