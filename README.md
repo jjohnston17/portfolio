@@ -21,7 +21,7 @@
 10 levels plus a sandbox. Real inverse-square gravity, moving moons and targets, black holes, repulsors, asteroid belts, star ratings saved in localStorage, synthesized sound effects. Every level was checked as beatable with a brute-force solver (`window.__solve(levelIndex)` in the console).
 
 ## Before you submit
-1. Replace the LinkedIn/GitHub URLs in `index.html` (search for `TODO`).
+1. Social links point to LinkedIn and github.com/jjohnston17.
 2. Publish on GitHub Pages:
    - Create a public repo (e.g. `your-username.github.io` or any name).
    - Upload the **contents** of this folder (so `index.html` is at the repo root).
