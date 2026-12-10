@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Slingshot: an orbital puzzle game</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='30' fill='%23f59e0b'/%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23a78bfa' stroke-width='6' stroke-dasharray='8 10'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #03040c;
+    --panel: rgba(12, 16, 40, 0.86);
+    --line: #2a2f5a;
+    --ink: #e0e7ff;
+    --muted: #8f9bd6;
+    --gold: #fbbf24;
+    --violet: #a78bfa;
+    --cyan: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: "Space Grotesk", system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: crosshair; }
+  button { font: inherit; cursor: pointer; }
+
+  /* HUD */
+  .hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 16px; pointer-events: none; gap: 12px; }
+  .hud > * { pointer-events: auto; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; backdrop-filter: blur(8px); }
+  .lvl-name { font-family: Orbitron, sans-serif; font-weight: 800; letter-spacing: .06em; font-size: 15px; }
+  .lvl-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .lvl-sub b { color: var(--gold); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .icon-btn { background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 12px; height: 42px; min-width: 42px; padding: 0 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: border-color .15s, transform .15s; }
+  .icon-btn:hover { border-color: var(--violet); transform: translateY(-1px); }
+  .icon-btn kbd { font-family: inherit; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+  .hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: min(680px, 92vw); text-align: center; color: var(--ink); font-size: 15px; pointer-events: none; transition: opacity .4s; }
+  .hint span { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; display: inline-block; }
+
+  /* Sandbox palette */
+  .palette { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 6px; }
+  .palette.show { display: flex; }
+  .tool { background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 12px; padding: 8px 12px; text-align: left; font-size: 13px; min-width: 132px; }
+  .tool.active { border-color: var(--gold); color: var(--gold); }
+  .tool small { color: var(--muted); margin-left: 4px; }
+
+  /* Overlays */
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(3,4,12,.55), rgba(3,4,12,.92)); padding: 20px; z-index: 5; }
+  .overlay.show { display: flex; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px; width: min(760px, 100%); max-height: 92vh; overflow: auto; box-shadow: 0 40px 100px rgba(0,0,0,.6); text-align: center; }
+  .title { font-family: Orbitron, sans-serif; font-weight: 800; font-size: clamp(34px, 7vw, 58px); letter-spacing: .08em; margin: 0; background: linear-gradient(90deg, #fde68a, #f59e0b 40%, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { color: var(--muted); margin: 6px 0 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .lvl-btn { background: #11163a; border: 1px solid var(--line); color: var(--ink); border-radius: 14px; padding: 14px 8px; transition: transform .15s, border-color .15s; }
+  .lvl-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
+  .lvl-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .lvl-btn .n { font-family: Orbitron, sans-serif; font-size: 22px; font-weight: 800; display: block; }
+  .lvl-btn .nm { font-size: 12px; color: var(--muted); display: block; margin: 2px 0 4px; }
+  .lvl-btn .st { color: var(--gold); letter-spacing: 2px; font-size: 14px; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .big-btn { background: var(--gold); color: #1a1033; border: 0; border-radius: 999px; padding: 12px 26px; font-weight: 700; font-size: 16px; text-decoration: none; display: inline-block; transition: transform .15s; }
+  .big-btn:hover { transform: translateY(-2px); }
+  .big-btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .how { text-align: left; color: var(--muted); font-size: 14px; line-height: 1.6; border-top: 1px solid var(--line); margin-top: 22px; padding-top: 16px; }
+  .how b { color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .stars-big { font-size: 54px; letter-spacing: 8px; margin: 10px 0 4px; }
+  .stars-big .on { color: var(--gold); text-shadow: 0 0 20px rgba(251,191,36,.6); }
+  .stars-big .off { color: #2a2f5a; }
+  .total { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div class="chip">
+    <div class="lvl-name" id="lvlName">SLINGSHOT</div>
+    <div class="lvl-sub" id="lvlSub">&nbsp;</div>
+  </div>
+  <div class="controls">
+    <button class="icon-btn" id="btnRestart" title="Reset probe (R)">↺ <kbd>R</kbd></button>
+    <button class="icon-btn" id="btnMenu" title="Levels (Esc)">☰ Levels</button>
+    <button class="icon-btn" id="btnSound" title="Toggle sound (S)">🔊</button>
+    <a class="icon-btn" href="../cosmos/index.html" title="Back to the space page">← Back</a>
+  </div>
+</div>
+
+<div class="palette" id="palette"></div>
+<div class="hint" id="hint"><span id="hintText"></span></div>
+
+<!-- Main menu -->
+<div class="overlay show" id="menu">
+  <div class="panel">
+    <h1 class="title">SLINGSHOT</h1>
+    <p class="tagline">Bend your path with gravity. Thread the needle. Reach the wormhole.</p>
+    <div class="grid" id="levelGrid"></div>
+    <div class="total" id="totalStars"></div>
+    <div class="row">
+      <button class="big-btn" id="btnContinue">Play</button>
+      <button class="big-btn ghost" id="btnSandbox">Sandbox mode</button>
+      <a class="big-btn ghost" href="../cosmos/index.html">Back to the space page</a>
+    </div>
+    <div class="how">
+      <b>How to play.</b> Click (or touch) anywhere and drag <b>away</b> from where you want to go, like pulling back a slingshot. Release to launch. The dotted line predicts your first moments of flight, and it gets shorter in later levels. Every planet pulls on you with real inverse-square gravity; moons and targets keep moving while you aim. Fewer launches earn more stars.
+      <div class="legend">
+        <span><i class="dot" style="background:#60a5fa"></i>Planet: pulls</span>
+        <span><i class="dot" style="background:#000;border:2px solid #f59e0b"></i>Black hole: pulls hard, swallows</span>
+        <span><i class="dot" style="background:#f0abfc"></i>Repulsor: pushes</span>
+        <span><i class="dot" style="background:#78716c"></i>Asteroid: don't touch</span>
+        <span><i class="dot" style="background:#a21caf;box-shadow:0 0 8px #f0abfc"></i>Wormhole: goal</span>
+      </div>
+      <div style="margin-top:8px"><b>Keys:</b> R reset · Esc levels · S sound · N next level (after winning)</div>
+    </div>
+  </div>
+</div>
+
+<!-- Win screen -->
+<div class="overlay" id="win">
+  <div class="panel" style="width:min(460px,100%)">
+    <h2 class="title" style="font-size:38px" id="winTitle">ARRIVED</h2>
+    <div class="stars-big" id="winStars"></div>
+    <p class="tagline" id="winText"></p>
+    <div class="row">
+      <button class="big-btn" id="btnNext">Next level →</button>
+      <button class="big-btn ghost" id="btnRetry">Retry for ★★★</button>
+      <button class="big-btn ghost" id="btnWinMenu">Levels</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =============================================================
+   CONSTANTS + HELPERS
+   ============================================================= */
+const W = 1200, H = 700;            // world size; the canvas is letter-boxed to fit
+const G = 1;                        // masses below already include G
+const DT = 1 / 240;                 // physics step
+const PROBE_R = 6;
+const MAX_SPEED = 560;
+const MAX_DRAG = 190;
+const FLIGHT_LIMIT = 30;            // seconds before a probe is "lost in space"
+const OOB = 80;              // how far off-screen before the probe is lost
+const SAVE_KEY = 'slingshot-save-v1';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const PALETTES = {
+  earth:  ['#93c5fd', '#2563eb', '#1e3a8a'],
+  mars:   ['#fdba74', '#ea580c', '#7c2d12'],
+  ice:    ['#cffafe', '#22d3ee', '#155e75'],
+  gas:    ['#fef3c7', '#f59e0b', '#92400e'],
+  violet: ['#ddd6fe', '#8b5cf6', '#4c1d95'],
+  rose:   ['#fecdd3', '#f43f5e', '#881337'],
+  moon:   ['#f3f4f6', '#9ca3af', '#374151'],
+  jade:   ['#bbf7d0', '#10b981', '#064e3b'],
+};
+
+/* Level-building helpers */
+function asteroidLine(x1, y1, x2, y2, n, r = 15, seed = 1) {
+  const rnd = mulberry(seed), out = [];
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    out.push({ x: x1 + (x2 - x1) * t + (rnd() - .5) * 6, y: y1 + (y2 - y1) * t + (rnd() - .5) * 6, r: r * (0.8 + rnd() * 0.4), seed: rnd() * 1e6 });
+  }
+  return out;
+}
+function asteroidRing(around, R, n, w, r = 13, phase = 0) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push({ r, seed: i * 977 + R, orbit: { around, R, w, phase: phase + i * Math.PI * 2 / n } });
+  return out;
+}
+
+/* =============================================================
+   LEVELS
+   orbit.around: index into bodies, or {x,y} for a fixed point
+   ============================================================= */
+const LEVELS = [
+  { name: 'First Light', preview: 3.2,
+    hint: 'Click anywhere, drag back like a slingshot, and release. Reach the wormhole.',
+    pad: { x: 150, y: 350 }, target: { x: 1050, y: 300, r: 30 },
+    bodies: [{ type: 'planet', x: 600, y: 480, r: 55, m: 1.6e6, pal: 'earth' }], hazards: [] },
+
+  { name: 'In the Way', preview: 2.8,
+    hint: 'You can\'t go through it. Use its pull to curve around it.',
+    pad: { x: 140, y: 350 }, target: { x: 1060, y: 350, r: 30 },
+    bodies: [{ type: 'planet', x: 600, y: 350, r: 90, m: 3.2e6, pal: 'mars' }], hazards: [] },
+
+  { name: 'Hairpin', preview: 2.4,
+    hint: 'The direct route is blocked. Whip around the planet and come back.',
+    pad: { x: 150, y: 560 }, target: { x: 150, y: 140, r: 30 },
+    bodies: [{ type: 'planet', x: 760, y: 350, r: 60, m: 4.2e6, pal: 'ice' }],
+    hazards: asteroidLine(-70, 350, 560, 350, 18, 15, 3) },
+
+  { name: 'Binary', preview: 2.2,
+    hint: 'Two planets, two pulls. Find the lane between them.',
+    pad: { x: 110, y: 610 }, target: { x: 1090, y: 100, r: 30 },
+    bodies: [
+      { type: 'planet', x: 470, y: 230, r: 58, m: 2.8e6, pal: 'gas' },
+      { type: 'planet', x: 760, y: 470, r: 58, m: 2.8e6, pal: 'violet' }],
+    hazards: [] },
+
+  { name: 'Moonrise', preview: 2.0,
+    hint: 'The moon keeps moving while you aim. Time your shot.',
+    pad: { x: 120, y: 350 }, target: { x: 1080, y: 350, r: 30 },
+    bodies: [
+      { type: 'planet', x: 600, y: 350, r: 62, m: 3.0e6, pal: 'jade' },
+      { type: 'planet', r: 22, m: 0.5e6, pal: 'moon', orbit: { around: 0, R: 165, w: 0.8, phase: 0 } }],
+    hazards: [] },
+
+  { name: 'The Belt', preview: 1.9,
+    hint: 'There is a gap in the asteroid belt. Bend your path through it.',
+    pad: { x: 120, y: 560 }, target: { x: 1070, y: 560, r: 36 },
+    bodies: [{ type: 'planet', x: 400, y: 330, r: 55, m: 2.2e6, pal: 'rose' }],
+    hazards: [...asteroidLine(640, 330, 640, 760, 12, 16, 7), ...asteroidLine(640, -60, 640, 110, 5, 16, 8)] },
+
+  { name: 'Push Back', preview: 1.8,
+    hint: 'Repulsors push instead of pull. Bounce off it to get over the wall.',
+    pad: { x: 120, y: 600 }, target: { x: 150, y: 120, r: 36 },
+    bodies: [{ type: 'repulsor', x: 900, y: 350, r: 30, m: -12e6 }],
+    hazards: asteroidLine(-70, 350, 650, 350, 20, 15, 11) },
+
+  { name: 'Event Horizon', preview: 1.6,
+    hint: 'Black holes pull hard. Skim the edge, don\'t fall in.',
+    pad: { x: 120, y: 600 }, target: { x: 1080, y: 110, r: 30 },
+    bodies: [{ type: 'blackhole', x: 600, y: 360, r: 20, m: 9e6 }],
+    hazards: asteroidRing(0, 125, 6, 0.55, 13) },
+
+  { name: 'Moving Target', preview: 1.6,
+    hint: 'The wormhole orbits the planet. Lead your shot.',
+    pad: { x: 120, y: 350 }, target: { r: 30, orbit: { around: 0, R: 215, w: 0.45, phase: Math.PI } },
+    bodies: [{ type: 'planet', x: 760, y: 350, r: 60, m: 3.0e6, pal: 'violet' }],
+    hazards: [] },
+
+  { name: 'Grand Tour', preview: 1.4,
+    hint: 'Everything at once. Good luck, navigator.',
+    pad: { x: 140, y: 600 }, target: { x: 150, y: 110, r: 36 },
+    bodies: [
+      { type: 'planet', x: 720, y: 360, r: 65, m: 6.5e6, pal: 'gas' },
+      { type: 'planet', r: 22, m: 0.6e6, pal: 'ice', orbit: { around: 0, R: 150, w: 0.5, phase: 1.2 } },
+      { type: 'blackhole', x: 1100, y: 120, r: 16, m: 3e6 }],
+    hazards: asteroidLine(-70, 360, 480, 360, 16, 15, 21) },
+];
+
+/* =============================================================
+   STATE
+   ============================================================= */
+const save = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
+save.stars = save.stars || {};
+save.sound = save.sound !== false;
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
+
+let level = null;        // live level
+let levelIndex = -1;     // -1 = sandbox
+let mode = 'menu';       // menu | aim | fly | win | dead
+let t = 0;               // level clock
+let probe = null;
+let launches = 0;
+let trail = [];
+let ghostTrails = [];    // previous attempts, faint
+let particles = [];
+let shake = 0;
+let aimStart = null, aimNow = null;
+let deadTimer = 0, winTimer = 0;
+let flightTime = 0;
+let sandboxTool = 'planet';
+
+/* =============================================================
+   LEVEL CONSTRUCTION + ORBITS
+   ============================================================= */
+function buildLevel(def) {
+  const L = JSON.parse(JSON.stringify(def));
+  L.bodies.forEach(b => { b.spin = Math.random() * 6; });
+  L.hazards = (L.hazards || []).map(h => ({ ...h, shape: rockShape(h.seed || Math.random() * 1e6) }));
+  return L;
+}
+function rockShape(seed) {
+  const rnd = mulberry(Math.floor(seed)), pts = [], n = 9;
+  for (let i = 0; i < n; i++) pts.push(0.75 + rnd() * 0.35);
+  return pts;
+}
+function posOf(obj, time, L = level) {
+  const o = obj.orbit;
+  if (!o) return { x: obj.x, y: obj.y };
+  const c = typeof o.around === 'number' ? posOf(L.bodies[o.around], time, L) : o.around;
+  const a = o.phase + o.w * time;
+  return { x: c.x + Math.cos(a) * o.R, y: c.y + Math.sin(a) * o.R };
+}
+
+/* =============================================================
+   PHYSICS: shared by the real flight, the aim preview and the solver
+   ============================================================= */
+function step(p, time, L) {
+  let ax = 0, ay = 0;
+  for (const b of L.bodies) {
+    const bp = posOf(b, time, L);
+    const dx = bp.x - p.x, dy = bp.y - p.y;
+    const d2 = dx * dx + dy * dy + 80;
+    const inv = G * b.m / (d2 * Math.sqrt(d2));
+    ax += dx * inv; ay += dy * inv;
+    if (Math.sqrt(dx * dx + dy * dy) < b.r + PROBE_R * (b.type === 'blackhole' ? 0 : 1)) return { hit: b.type === 'blackhole' ? 'swallowed' : 'crash', at: bp, body: b };
+  }
+  p.vx += ax * DT; p.vy += ay * DT;
+  p.x += p.vx * DT; p.y += p.vy * DT;
+  for (const h of L.hazards) {
+    const hp = posOf(h, time, L);
+    if (Math.hypot(hp.x - p.x, hp.y - p.y) < h.r + PROBE_R - 2) return { hit: 'asteroid', at: hp };
+  }
+  const tp = posOf(L.target, time, L);
+  if (Math.hypot(tp.x - p.x, tp.y - p.y) < L.target.r) return { hit: 'win', at: tp };
+  if (p.x < -OOB || p.x > W + OOB || p.y < -OOB || p.y > H + OOB) return { hit: 'lost' };
+  return null;
+}
+
+function launchVelocity(from, to) {
+  let dx = from.x - to.x, dy = from.y - to.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 4) return null;
+  const power = Math.min(len, MAX_DRAG) / MAX_DRAG;
+  return { vx: dx / len * power * MAX_SPEED, vy: dy / len * power * MAX_SPEED, power };
+}
+
+/* =============================================================
+   AUDIO (tiny synth, no files)
+   ============================================================= */
+let actx = null;
+function audio() {
+  if (!save.sound) return null;
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur, type = 'sine', vol = 0.15, slide = 0, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t0 = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noise(dur, vol = 0.25, freq = 800) {
+  const a = audio(); if (!a) return;
+  const buf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.buffer = buf; s.connect(f).connect(g).connect(a.destination); s.start();
+}
+const sfx = {
+  launch: p => { noise(0.35, 0.18, 1400); tone(180 + p * 220, 0.35, 'sawtooth', 0.06, 400); },
+  crash: () => { noise(0.7, 0.4, 600); tone(110, 0.5, 'square', 0.08, -70); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, 'triangle', 0.12, 0, i * 0.09)),
+  tick: () => tone(880, 0.05, 'sine', 0.04),
+  place: () => tone(330, 0.12, 'triangle', 0.08, 120),
+};
+
+/* =============================================================
+   GAME FLOW
+   ============================================================= */
+const $ = id => document.getElementById(id);
+
+function startLevel(i) {
+  levelIndex = i;
+  level = buildLevel(i < 0 ? sandboxDef() : LEVELS[i]);
+  t = 0; launches = 0; ghostTrails = []; particles = [];
+  resetProbe();
+  $('menu').classList.remove('show');
+  $('win').classList.remove('show');
+  $('palette').classList.toggle('show', i < 0);
+  updateHud();
+  showHint(level.hint);
+}
+
+function resetProbe() {
+  if (trail.length > 10) { ghostTrails.push(trail); if (ghostTrails.length > 3) ghostTrails.shift(); }
+  probe = { x: level.pad.x, y: level.pad.y, vx: 0, vy: 0, alive: true };
+  trail = []; flightTime = 0; mode = 'aim'; aimStart = aimNow = null;
+}
+
+function launch(v) {
+  probe.vx = v.vx; probe.vy = v.vy;
+  mode = 'fly'; launches++; flightTime = 0; trail = [];
+  sfx.launch(v.power);
+  for (let i = 0; i < 18; i++) particles.push({ x: probe.x, y: probe.y, vx: -v.vx * rand(0.1, 0.4) + rand(-60, 60), vy: -v.vy * rand(0.1, 0.4) + rand(-60, 60), life: rand(.3, .7), max: .7, c: '#fde68a', s: rand(1.5, 3) });
+  updateHud();
+}
+
+function explode(x, y, color = '#fb923c') {
+  for (let i = 0; i < 70; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(40, 320);
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(.5, 1.3), max: 1.3, c: i % 3 ? color : '#fef3c7', s: rand(1.5, 4) });
+  }
+  shake = 14;
+}
+
+function onResult(r) {
+  if (!r) return;
+  if (r.hit === 'win') {
+    mode = 'win'; winTimer = 0; sfx.win();
+    const tp = r.at;
+    for (let i = 0; i < 60; i++) { const a = rand(0, 7), s = rand(60, 260); particles.push({ x: tp.x, y: tp.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(.6, 1.4), max: 1.4, c: i % 2 ? '#f0abfc' : '#fde68a', s: rand(1.5, 3.5) }); }
+    if (levelIndex >= 0) {
+      const stars = launches <= 1 ? 3 : launches <= 3 ? 2 : 1;
+      const prev = save.stars[levelIndex] || 0;
+      if (stars > prev) { save.stars[levelIndex] = stars; persist(); }
+      setTimeout(() => showWin(stars), 900);
+    } else {
+      showHint('Wormhole reached! Press R to fly again, or keep building.');
+      setTimeout(() => { if (mode === 'win') resetProbe(); }, 1400);
+    }
+    return;
+  }
+  probe.alive = false; mode = 'dead'; deadTimer = 0;
+  if (r.hit === 'lost') { showHint(flightTime >= FLIGHT_LIMIT ? 'Lost in orbit. Try a different angle.' : 'Lost to deep space. Try again!'); tone(300, .4, 'sine', .08, -200); }
+  else if (r.hit === 'swallowed') { showHint('Spaghettified by the black hole.'); sfx.crash(); explode(probe.x, probe.y, '#f59e0b'); }
+  else { showHint(r.hit === 'asteroid' ? 'Smashed into an asteroid.' : 'Crashed into the planet.'); sfx.crash(); explode(probe.x, probe.y); }
+}
+
+function showWin(stars) {
+  const last = levelIndex === LEVELS.length - 1;
+  $('winTitle').textContent = last ? 'TOUR COMPLETE' : 'ARRIVED';
+  $('winStars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : 'off'}">★</span>`).join('');
+  $('winText').textContent = `${launches} launch${launches === 1 ? '' : 'es'}. ` +
+    (stars === 3 ? 'A perfect slingshot.' : stars === 2 ? 'Nice flying. Can you do it in one?' : 'Made it! One launch earns three stars.');
+  $('btnNext').style.display = last ? 'none' : '';
+  $('btnRetry').style.display = stars === 3 ? 'none' : '';
+  $('win').classList.add('show');
+}
+
+function openMenu() {
+  mode = 'menu';
+  $('win').classList.remove('show');
+  $('palette').classList.remove('show');
+  const grid = $('levelGrid'); grid.innerHTML = '';
+  let total = 0;
+  LEVELS.forEach((L, i) => {
+    const s = save.stars[i] || 0; total += s;
+    const unlocked = i === 0 || save.stars[i - 1] > 0 || save.unlockAll;
+    const b = document.createElement('button');
+    b.className = 'lvl-btn'; b.disabled = !unlocked;
+    b.innerHTML = `<span class="n">${unlocked ? i + 1 : '🔒'}</span><span class="nm">${L.name}</span><span class="st">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span>`;
+    b.onclick = () => { audio(); startLevel(i); };
+    grid.appendChild(b);
+  });
+  $('totalStars').textContent = `★ ${total} / ${LEVELS.length * 3} stars collected`;
+  const next = LEVELS.findIndex((_, i) => !save.stars[i]);
+  $('btnContinue').textContent = next === -1 ? 'Replay level 1' : next === 0 ? 'Play' : `Continue: level ${next + 1}`;
+  $('btnContinue').onclick = () => { audio(); startLevel(next === -1 ? 0 : next); };
+  $('menu').classList.add('show');
+}
+
+function updateHud() {
+  if (!level) return;
+  $('lvlName').textContent = levelIndex < 0 ? 'SANDBOX' : `${levelIndex + 1}. ${level.name.toUpperCase()}`;
+  const best = levelIndex >= 0 ? (save.stars[levelIndex] || 0) : 0;
+  $('lvlSub').innerHTML = levelIndex < 0
+    ? 'Build your own system. Drag from the probe to launch.'
+    : `Launches: <b>${launches}</b> · Best: <b>${'★'.repeat(best) || '-'}</b>`;
+  $('btnSound').textContent = save.sound ? '🔊' : '🔇';
+}
+
+let hintTimeout = null;
+function showHint(text) {
+  $('hintText').textContent = text;
+  $('hint').style.opacity = 1;
+  clearTimeout(hintTimeout);
+  hintTimeout = setTimeout(() => { $('hint').style.opacity = 0; }, 6000);
+}
+
+/* =============================================================
+   SANDBOX
+   ============================================================= */
+const TOOLS = [
+  ['planet', 'Planet', '1'], ['big', 'Giant planet', '2'], ['blackhole', 'Black hole', '3'],
+  ['repulsor', 'Repulsor', '4'], ['asteroid', 'Asteroid', '5'], ['target', 'Move wormhole', '6'],
+  ['pad', 'Move probe', '7'], ['erase', 'Eraser', '8'], ['clear', 'Clear all', '9'],
+];
+function sandboxDef() {
+  return { name: 'Sandbox', preview: 4, hint: 'Pick a tool on the left and click to place it. Drag from the probe to launch.',
+    pad: { x: 140, y: 350 }, target: { x: 1060, y: 350, r: 30 },
+    bodies: [{ type: 'planet', x: 600, y: 350, r: 60, m: 3e6, pal: 'earth' }], hazards: [] };
+}
+function buildPalette() {
+  const p = $('palette');
+  TOOLS.forEach(([id, label, key]) => {
+    const b = document.createElement('button');
+    b.className = 'tool' + (id === sandboxTool ? ' active' : ''); b.dataset.tool = id;
+    b.innerHTML = `${label}<small>${key}</small>`;
+    b.onclick = () => selectTool(id);
+    p.appendChild(b);
+  });
+}
+function selectTool(id) {
+  if (id === 'clear') { level.bodies = []; level.hazards = []; ghostTrails = []; resetProbe(); sfx.place(); return; }
+  sandboxTool = id;
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === id));
+}
+const palKeys = Object.keys(PALETTES);
+function sandboxPlace(w) {
+  const L = level;
+  switch (sandboxTool) {
+    case 'planet': L.bodies.push({ type: 'planet', x: w.x, y: w.y, r: 40, m: 1.8e6, pal: palKeys[Math.floor(Math.random() * palKeys.length)], spin: 0 }); break;
+    case 'big': L.bodies.push({ type: 'planet', x: w.x, y: w.y, r: 75, m: 4.5e6, pal: palKeys[Math.floor(Math.random() * palKeys.length)], spin: 0 }); break;
+    case 'blackhole': L.bodies.push({ type: 'blackhole', x: w.x, y: w.y, r: 18, m: 7e6, spin: 0 }); break;
+    case 'repulsor': L.bodies.push({ type: 'repulsor', x: w.x, y: w.y, r: 28, m: -4e6, spin: 0 }); break;
+    case 'asteroid': L.hazards.push({ x: w.x, y: w.y, r: 15, shape: rockShape(Math.random() * 1e6) }); break;
+    case 'target': L.target.x = w.x; L.target.y = w.y; break;
+    case 'pad': L.pad.x = w.x; L.pad.y = w.y; resetProbe(); break;
+    case 'erase': {
+      let best = null, bd = 90;
+      [...L.bodies.map(b => ['b', b]), ...L.hazards.map(h => ['h', h])].forEach(([k, o]) => {
+        const d = Math.hypot(o.x - w.x, o.y - w.y) - o.r; if (d < bd) { bd = d; best = [k, o]; }
+      });
+      if (best) { const arr = best[0] === 'b' ? L.bodies : L.hazards; arr.splice(arr.indexOf(best[1]), 1); }
+      break;
+    }
+  }
+  sfx.place();
+}
+
+/* =============================================================
+   INPUT
+   ============================================================= */
+const canvas = $('c'), ctx = canvas.getContext('2d');
+let scale = 1, offX = 0, offY = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  offX = (innerWidth - W * scale) / 2; offY = (innerHeight - H * scale) / 2;
+}
+addEventListener('resize', resize); resize();
+const toWorld = e => ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) / scale });
+
+canvas.addEventListener('pointerdown', e => {
+  audio();
+  if (mode === 'dead') { resetProbe(); }
+  if (mode !== 'aim') return;
+  const w = toWorld(e);
+  if (levelIndex < 0 && Math.hypot(w.x - probe.x, w.y - probe.y) > 70) { sandboxPlace(w); return; }
+  aimStart = w; aimNow = w;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => { if (aimStart) aimNow = toWorld(e); });
+canvas.addEventListener('pointerup', () => {
+  if (!aimStart) return;
+  const v = launchVelocity(aimStart, aimNow);
+  aimStart = aimNow = null;
+  if (v && v.power > 0.06 && mode === 'aim') launch(v);
+});
+canvas.addEventListener('pointercancel', () => { aimStart = aimNow = null; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { if (mode === 'menu') { if (level) { $('menu').classList.remove('show'); mode = 'aim'; resetProbe(); $('palette').classList.toggle('show', levelIndex < 0); } } else openMenu(); }
+  if (mode === 'menu') return;
+  if (k === 'r') { if ($('win').classList.contains('show')) startLevel(levelIndex); else resetProbe(); }
+  if (k === 's') toggleSound();
+  if (k === 'n' && $('win').classList.contains('show') && levelIndex < LEVELS.length - 1) startLevel(levelIndex + 1);
+  if (levelIndex < 0 && /^[1-9]$/.test(k)) selectTool(TOOLS[+k - 1][0]);
+});
+
+function toggleSound() { save.sound = !save.sound; persist(); updateHud(); if (save.sound) sfx.tick(); }
+$('btnRestart').onclick = () => { if (mode !== 'menu') resetProbe(); };
+$('btnMenu').onclick = openMenu;
+$('btnSound').onclick = toggleSound;
+$('btnSandbox').onclick = () => { audio(); startLevel(-1); };
+$('btnNext').onclick = () => startLevel(levelIndex + 1);
+$('btnRetry').onclick = () => startLevel(levelIndex);
+$('btnWinMenu').onclick = openMenu;
+
+/* =============================================================
+   RENDERING
+   ============================================================= */
+const starLayers = [0.15, 0.35, 0.7].map((depth, li) => {
+  const rnd = mulberry(li * 99 + 5), arr = [];
+  for (let i = 0; i < 110 + li * 40; i++) arr.push({ x: rnd() * (W + 400) - 200, y: rnd() * (H + 400) - 200, s: rnd() * (0.6 + li * 0.5) + 0.3, tw: rnd() * 6 });
+  return { depth, arr };
+});
+const nebulae = [
+  { x: 250, y: 150, r: 420, c: 'rgba(124,58,237,0.10)' },
+  { x: 1000, y: 560, r: 460, c: 'rgba(14,165,233,0.08)' },
+  { x: 700, y: -50, r: 300, c: 'rgba(244,63,94,0.06)' },
+];
+
+function drawBackground(now) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#03040c'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  setWorld();
+  for (const n of nebulae) {
+    const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+    g.addColorStop(0, n.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
+  }
+  const px = probe && mode === 'fly' ? (probe.x - W / 2) : 0, py = probe && mode === 'fly' ? (probe.y - H / 2) : 0;
+  for (const L of starLayers) {
+    for (const s of L.arr) {
+      const a = 0.45 + 0.4 * Math.sin(now * 0.002 + s.tw);
+      ctx.globalAlpha = a; ctx.fillStyle = '#fff';
+      ctx.fillRect(s.x - px * L.depth * 0.05, s.y - py * L.depth * 0.05, s.s, s.s);
+    }
+  }
+  ctx.globalAlpha = 1;
+  // play area frame
+  ctx.strokeStyle = 'rgba(167,139,250,0.10)'; ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+}
+
+function setWorld(sx = 0, sy = 0) { ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (offX + sx), dpr * (offY + sy)); }
+
+function drawPlanet(b, p, now) {
+  const [c1, c2, c3] = PALETTES[b.pal] || PALETTES.earth;
+  // gravity well rings
+  ctx.strokeStyle = 'rgba(167,139,250,0.08)'; ctx.lineWidth = 1;
+  for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(p.x, p.y, b.r + k * Math.sqrt(b.m) / 45, 0, Math.PI * 2); ctx.stroke(); }
+  // atmosphere glow
+  const glow = ctx.createRadialGradient(p.x, p.y, b.r * 0.9, p.x, p.y, b.r * 1.5);
+  glow.addColorStop(0, c2 + '55'); glow.addColorStop(1, c2 + '00');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(p.x, p.y, b.r * 1.5, 0, Math.PI * 2); ctx.fill();
+  // body
+  const g = ctx.createRadialGradient(p.x - b.r * 0.4, p.y - b.r * 0.45, b.r * 0.1, p.x, p.y, b.r);
+  g.addColorStop(0, c1); g.addColorStop(0.55, c2); g.addColorStop(1, c3);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, b.r, 0, Math.PI * 2); ctx.fill();
+  // drifting bands
+  ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, b.r, 0, Math.PI * 2); ctx.clip();
+  ctx.globalAlpha = 0.16; ctx.fillStyle = c3;
+  const off = (now * 0.01 + b.spin * 30) % (b.r * 2);
+  for (let i = -3; i <= 3; i++) ctx.fillRect(p.x - b.r * 2 + off, p.y + i * b.r * 0.3, b.r * 4, b.r * 0.1);
+  ctx.globalAlpha = 1; ctx.restore();
+  // terminator shadow
+  const sh = ctx.createLinearGradient(p.x - b.r, p.y - b.r, p.x + b.r, p.y + b.r);
+  sh.addColorStop(0.45, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(p.x, p.y, b.r, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawBlackHole(b, p, now) {
+  const R = b.r;
+  const lens = ctx.createRadialGradient(p.x, p.y, R, p.x, p.y, R * 6);
+  lens.addColorStop(0, 'rgba(245,158,11,0.35)'); lens.addColorStop(0.35, 'rgba(244,63,94,0.12)'); lens.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = lens; ctx.beginPath(); ctx.arc(p.x, p.y, R * 6, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(p.x, p.y);
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(now * 0.0006 * (i + 1));
+    ctx.strokeStyle = ['rgba(253,230,138,0.85)', 'rgba(245,158,11,0.6)', 'rgba(244,63,94,0.45)'][i];
+    ctx.lineWidth = 3 - i * 0.6;
+    ctx.beginPath(); ctx.ellipse(0, 0, R * (2.6 + i * 0.7), R * (0.8 + i * 0.25), 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(253,230,138,0.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, R + 1.5, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawRepulsor(b, p, now) {
+  for (let i = 0; i < 4; i++) {
+    const k = ((now * 0.0006 + i / 4) % 1);
+    ctx.strokeStyle = `rgba(240,171,252,${0.5 * (1 - k)})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, b.r + k * 110, 0, Math.PI * 2); ctx.stroke();
+  }
+  const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, b.r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#f0abfc'); g.addColorStop(1, '#a21caf');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, b.r, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawAsteroid(h, p, now) {
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(now * 0.0004 + (h.seed || 0));
+  ctx.beginPath();
+  h.shape.forEach((k, i) => { const a = i / h.shape.length * Math.PI * 2; const x = Math.cos(a) * h.r * k, y = Math.sin(a) * h.r * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.closePath();
+  const g = ctx.createRadialGradient(-h.r * .3, -h.r * .3, 1, 0, 0, h.r);
+  g.addColorStop(0, '#a8a29e'); g.addColorStop(1, '#44403c');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = '#292524'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(h.r * .25, h.r * .15, h.r * .22, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+function drawWormhole(p, r, now, pulse = 0) {
+  const R = r * (1 + pulse);
+  const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 2.2);
+  g.addColorStop(0, 'rgba(240,171,252,0.9)'); g.addColorStop(0.35, 'rgba(168,85,247,0.45)'); g.addColorStop(1, 'rgba(168,85,247,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, R * 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(p.x, p.y);
+  for (let i = 0; i < 5; i++) {
+    ctx.rotate(-now * 0.0015 - i);
+    ctx.strokeStyle = `rgba(253,230,255,${0.75 - i * 0.12})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, R * (1 - i * 0.16), 0, Math.PI * 1.3); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#0b0218'; ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.22, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawPad(p, now) {
+  ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+  ctx.beginPath(); ctx.arc(p.x, p.y, 22 + Math.sin(now * 0.004) * 2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+}
+
+function drawProbe(p, vx, vy, now) {
+  const ang = Math.atan2(vy, vx);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang);
+  if (mode === 'fly') {
+    const fl = 8 + Math.random() * 6;
+    const fg = ctx.createLinearGradient(-PROBE_R - fl, 0, -PROBE_R, 0);
+    fg.addColorStop(0, 'rgba(251,191,36,0)'); fg.addColorStop(1, 'rgba(253,230,138,0.95)');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-PROBE_R, -3); ctx.lineTo(-PROBE_R - fl, 0); ctx.lineTo(-PROBE_R, 3); ctx.fill();
+  }
+  ctx.fillStyle = '#f8fafc'; ctx.shadowColor = '#7dd3fc'; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.moveTo(PROBE_R + 4, 0); ctx.lineTo(-PROBE_R, -PROBE_R * 0.8); ctx.lineTo(-PROBE_R * 0.5, 0); ctx.lineTo(-PROBE_R, PROBE_R * 0.8); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.restore();
+}
+
+function drawTrail(tr, alpha, color) {
+  if (tr.length < 2) return;
+  ctx.lineCap = 'round';
+  for (let i = 1; i < tr.length; i++) {
+    const k = i / tr.length;
+    ctx.strokeStyle = color.replace('A', (alpha * k).toFixed(3));
+    ctx.lineWidth = 1 + k * 2.5;
+    ctx.beginPath(); ctx.moveTo(tr[i - 1].x, tr[i - 1].y); ctx.lineTo(tr[i].x, tr[i].y); ctx.stroke();
+  }
+}
+
+function drawAim(now) {
+  if (!aimStart || !aimNow) {
+    if (mode === 'aim') { // idle bob arrow
+      ctx.fillStyle = 'rgba(224,231,255,0.5)'; ctx.font = '600 13px Space Grotesk, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(levelIndex < 0 ? 'drag from the probe' : 'drag anywhere to aim', probe.x, probe.y + 42 + Math.sin(now * 0.004) * 3);
+    }
+    return;
+  }
+  const v = launchVelocity(aimStart, aimNow);
+  // slingshot band
+  ctx.strokeStyle = 'rgba(224,231,255,0.35)'; ctx.lineWidth = 2; ctx.setLineDash([2, 6]);
+  ctx.beginPath(); ctx.moveTo(aimStart.x, aimStart.y); ctx.lineTo(aimNow.x, aimNow.y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(224,231,255,0.6)'; ctx.beginPath(); ctx.arc(aimNow.x, aimNow.y, 5, 0, 7); ctx.fill();
+  if (!v) return;
+  // power meter around probe
+  const pc = v.power;
+  ctx.strokeStyle = `hsl(${50 - pc * 50}, 95%, 60%)`; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(probe.x, probe.y, 28, -Math.PI / 2, -Math.PI / 2 + pc * Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(224,231,255,0.85)'; ctx.font = '700 12px Space Grotesk, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(Math.round(pc * 100) + '%', probe.x, probe.y - 38);
+  // predicted path
+  const p = { x: probe.x, y: probe.y, vx: v.vx, vy: v.vy };
+  const steps = Math.floor(level.preview / DT);
+  let pt = t, hit = null;
+  ctx.fillStyle = '#7dd3fc';
+  for (let i = 0; i < steps; i++) {
+    hit = step(p, pt, level); pt += DT;
+    if (i % 10 === 0) { const fade = 1 - i / steps; ctx.globalAlpha = 0.9 * fade; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 7); ctx.fill(); }
+    if (hit) break;
+  }
+  ctx.globalAlpha = 1;
+  if (hit && hit.hit !== 'win' && hit.hit !== 'lost') {
+    ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(p.x - 6, p.y - 6); ctx.lineTo(p.x + 6, p.y + 6); ctx.moveTo(p.x + 6, p.y - 6); ctx.lineTo(p.x - 6, p.y + 6); ctx.stroke();
+  }
+}
+
+function render(now) {
+  drawBackground(now);
+  if (!level) return;
+  const sx = shake ? rand(-shake, shake) : 0, sy = shake ? rand(-shake, shake) : 0;
+  setWorld(sx * scale, sy * scale);
+
+  // orbit guides
+  ctx.strokeStyle = 'rgba(167,139,250,0.12)'; ctx.lineWidth = 1; ctx.setLineDash([3, 7]);
+  const guide = o => { if (!o.orbit) return; const c = typeof o.orbit.around === 'number' ? posOf(level.bodies[o.orbit.around], t) : o.orbit.around; ctx.beginPath(); ctx.arc(c.x, c.y, o.orbit.R, 0, Math.PI * 2); ctx.stroke(); };
+  level.bodies.forEach(guide); guide(level.target);
+  ctx.setLineDash([]);
+
+  ghostTrails.forEach(g => drawTrail(g, 0.18, 'rgba(148,163,184,A)'));
+  const tp = posOf(level.target, t);
+  drawWormhole(tp, level.target.r, now, mode === 'win' ? Math.min(winTimer * 0.6, 0.5) : 0);
+  drawPad(level.pad, now);
+
+  for (const b of level.bodies) {
+    const p = posOf(b, t);
+    if (b.type === 'blackhole') drawBlackHole(b, p, now);
+    else if (b.type === 'repulsor') drawRepulsor(b, p, now);
+    else drawPlanet(b, p, now);
+  }
+  for (const h of level.hazards) drawAsteroid(h, posOf(h, t), now);
+
+  drawTrail(trail, 0.9, 'rgba(125,211,252,A)');
+  if (probe && probe.alive && mode !== 'win') drawProbe(probe, mode === 'fly' ? probe.vx : 1, mode === 'fly' ? probe.vy : 0, now);
+  if (mode === 'win' && probe) { // probe falls into the wormhole
+    const k = Math.max(0, 1 - winTimer * 2.5);
+    if (k > 0) { ctx.globalAlpha = k; drawProbe({ x: tp.x + (probe.x - tp.x) * k, y: tp.y + (probe.y - tp.y) * k }, probe.vx, probe.vy, now); ctx.globalAlpha = 1; }
+  }
+  if (mode === 'aim') drawAim(now);
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (mode === 'dead') {
+    ctx.fillStyle = 'rgba(224,231,255,' + (0.5 + 0.3 * Math.sin(now * 0.006)) + ')';
+    ctx.font = '700 16px Space Grotesk, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('click to try again', W / 2, H - 70);
+  }
+}
+
+/* =============================================================
+   MAIN LOOP
+   ============================================================= */
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (level && mode !== 'menu') {
+    acc += dt;
+    while (acc >= DT) {
+      acc -= DT;
+      if (mode === 'fly') {
+        const r = step(probe, t, level);
+        flightTime += DT;
+        if (!r && flightTime > FLIGHT_LIMIT) onResult({ hit: 'lost' }); else onResult(r);
+      }
+      t += DT;
+    }
+    if (mode === 'fly') { trail.push({ x: probe.x, y: probe.y }); if (trail.length > 260) trail.shift(); }
+    if (mode === 'dead') { deadTimer += dt; if (deadTimer > 1.6) resetProbe(); }
+    if (mode === 'win') winTimer += dt;
+  }
+  for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.vy *= 0.985; p.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  shake *= 0.88; if (shake < 0.3) shake = 0;
+  render(now);
+  requestAnimationFrame(frame);
+}
+
+/* Solver used for testing that every level is beatable: window.__solve(i) */
+window.__solve = (i, t0 = 0, all = false) => {
+  const L = buildLevel(typeof i === 'number' ? LEVELS[i] : i);
+  const wins = [];
+  for (let pw = 0.1; pw <= 1.0001; pw += 0.025) for (let a = 0; a < 360; a += 1) {
+    const r = a * Math.PI / 180;
+    const p = { x: L.pad.x, y: L.pad.y, vx: Math.cos(r) * pw * MAX_SPEED, vy: Math.sin(r) * pw * MAX_SPEED };
+    let tt = t0;
+    for (let s = 0; s < FLIGHT_LIMIT / DT; s++) { const h = step(p, tt, L); tt += DT; if (h) { if (h.hit === 'win') { const w = { angle: a, power: +pw.toFixed(3), time: +(tt - t0).toFixed(2) }; if (!all) return w; wins.push(w); } break; } }
+  }
+  return all ? wins : null;
+};
+window.__LEVELS = LEVELS; window.__line = asteroidLine; window.__ring = asteroidRing;
+window.__unlockAll = () => { save.unlockAll = true; persist(); openMenu(); };
+
+buildPalette();
+openMenu();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

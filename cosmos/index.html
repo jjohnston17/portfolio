@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Look Up: A Field Guide to Space</title>
+  <meta name="description" content="A hand-coded page about space exploration: the planets, the James Webb Space Telescope, exoplanets, and a gravity game.">
+  <link rel="icon" href="img/saturn.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="cosmos.css">
+</head>
+<body>
+
+  <!-- Div 1: sticky header with navigation -->
+  <div class="site-header" id="top">
+    <a class="logo" href="#top">LOOK<span>UP</span></a>
+    <nav>
+      <a href="../index.html">← Portfolio</a>
+      <a href="../resume.html">Résumé</a>
+      <a href="../app/slingshot.html">Play Slingshot</a>
+    </nav>
+  </div>
+
+  <!-- Div 2: hero -->
+  <div class="hero">
+    <h1>Look Up.</h1>
+    <p class="tagline">A hand-coded field guide to the thing that has fascinated me since I was a kid: space, and the ridiculous, beautiful physics that holds it together.</p>
+    <a class="btn" href="#planets">Tour the planets</a>
+    <a class="btn ghost" href="#play">Play the game</a>
+  </div>
+
+  <!-- Div 3: content wrapper -->
+  <div class="wrapper">
+
+    <!-- Div 4: table of contents, built from on-page anchors -->
+    <div class="toc">
+      <h3>On this page</h3>
+      <ol>
+        <li><a href="#why">Why space?</a></li>
+        <li><a href="#planets">The eight planets</a></li>
+        <li><a href="#webb">The James Webb Space Telescope</a></li>
+        <li><a href="#exoplanets">Exoplanets (live Tableau)</a></li>
+        <li><a href="#play">Play: Slingshot</a></li>
+        <li><a href="#resume">About me (résumé)</a></li>
+      </ol>
+    </div>
+
+    <!-- Why space -->
+    <div class="card" id="why">
+      <div class="split">
+        <div class="text">
+          <h2>Why space?</h2>
+          <p>On February 14, 1990, Voyager 1 turned its camera around about 6 billion kilometers from home and took a picture of Earth. We show up as a single pixel caught in a beam of scattered sunlight. Every person who has ever lived is in that pixel.</p>
+          <p>That picture is the reason I care about this stuff. Space is the best reminder I know that <strong>we are small, the universe is huge, and it still follows rules we can write down and understand.</strong></p>
+        </div>
+        <div class="figure">
+          <figure>
+            <img src="img/pale-blue-dot.svg" alt="Illustration of Earth as a tiny pale blue dot in a band of sunlight">
+            <figcaption>My illustration of the "Pale Blue Dot" photograph, 1990.</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="facts">
+        <div class="fact"><span class="num">8m 20s</span><span class="label">for sunlight to reach Earth</span></div>
+        <div class="fact"><span class="num">24B+ km</span><span class="label">Voyager 1's distance from Earth, and growing</span></div>
+        <div class="fact"><span class="num">6,000+</span><span class="label">confirmed exoplanets</span></div>
+        <div class="fact"><span class="num">93B ly</span><span class="label">width of the observable universe</span></div>
+      </div>
+    </div>
+
+    <!-- Planets: ordered list with nested unordered lists -->
+    <div class="card" id="planets">
+      <div class="split" style="align-items:flex-start">
+        <div class="text">
+          <h2>The eight planets</h2>
+          <p>In order from the Sun, with my favorite fact (or two) about each one:</p>
+          <ol class="planet-list">
+            <li>Mercury
+              <ul>
+                <li>A year there lasts only 88 Earth days.</li>
+                <li>No moons and almost no atmosphere.</li>
+              </ul>
+            </li>
+            <li>Venus
+              <ul>
+                <li>The hottest planet, around 465 °C, even though Mercury is closer to the Sun.</li>
+                <li>It spins backwards, and a day there is longer than its year.</li>
+              </ul>
+            </li>
+            <li>Earth
+              <ul>
+                <li>The only place we know of with life (so far).</li>
+              </ul>
+            </li>
+            <li>Mars
+              <ul>
+                <li>Home of Olympus Mons, a volcano about two and a half times taller than Everest.</li>
+                <li>Two tiny moons: Phobos and Deimos.</li>
+              </ul>
+            </li>
+            <li>Jupiter
+              <ul>
+                <li>More than twice as massive as all the other planets combined.</li>
+                <li>The Great Red Spot is a storm wider than Earth.</li>
+              </ul>
+            </li>
+            <li>Saturn
+              <ul>
+                <li>Its rings are mostly chunks of water ice.</li>
+                <li>Average density lower than water.</li>
+              </ul>
+            </li>
+            <li>Uranus
+              <ul>
+                <li>Tipped over by about 98°, so it rolls around the Sun on its side.</li>
+              </ul>
+            </li>
+            <li>Neptune
+              <ul>
+                <li>Found in 1846 by math before anyone saw it through a telescope.</li>
+                <li>The fastest winds in the solar system, near 2,000 km/h.</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+        <div class="figure" style="position:sticky;top:90px">
+          <figure>
+            <img src="img/saturn.svg" alt="Illustration of Saturn and its rings">
+            <figcaption>Saturn: less dense than water. It would float, if you could find a big enough tub.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <!-- Webb + YouTube -->
+    <div class="card" id="webb">
+      <div class="split">
+        <div class="text">
+          <h2>The James Webb Space Telescope</h2>
+          <p>Webb launched on Christmas Day 2021 and sits about 1.5 million kilometers from Earth. Its 6.5-meter mirror is made of 18 gold-coated hexagons, and a sunshield the size of a tennis court keeps it cold enough to see in infrared.</p>
+          <p>That lets it look back at some of the first galaxies that ever formed, and sniff the atmospheres of planets around other stars.</p>
+        </div>
+        <div class="figure">
+          <figure>
+            <img src="img/telescope.svg" alt="Illustration of the James Webb Space Telescope's hexagonal gold mirror and sunshield">
+            <figcaption>My sketch of Webb's segmented mirror and sunshield.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <h3>Watch: an introduction to Webb, from NASA</h3>
+      <div class="video-frame">
+        <iframe src="https://www.youtube.com/embed/YF22Ba-xrk8" title="Introduction to the James Webb Space Telescope (NASA)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="card" id="exoplanets">
+      <h2>Exoplanets: the live data</h2>
+      <p>An exoplanet is any planet outside our solar system. The interactive Tableau dashboard below maps the ones discovered so far. Hover over the points, filter, and explore. Data visualization by <a href="https://public.tableau.com/app/profile/han2134/viz/Exoplanet_17331912814560/StarMap" target="_blank" rel="noopener">Han on Tableau Public</a>.</p>
+      <iframe class="tableau-frame" src="https://public.tableau.com/views/Exoplanet_17331912814560/StarMap?:showVizHome=no&amp;:embed=true&amp;:toolbar=yes&amp;:tabs=no" title="Interactive Tableau visualization of exoplanets" loading="lazy" allowfullscreen></iframe>
+      <blockquote>Every point on that chart is a whole world we did not know existed when I was born.</blockquote>
+    </div>
+
+    <!-- Game teaser -->
+    <div class="card game-teaser" id="play">
+      <h2>Play: Slingshot</h2>
+      <p>I built a small browser game with real inverse-square gravity. Fling a probe around planets, moons and a black hole to reach the wormhole. It's harder than it looks.</p>
+      <a class="btn" href="../app/slingshot.html">Launch Slingshot 🚀</a>
+    </div>
+
+    <!-- Résumé pointer -->
+    <div class="card" id="resume">
+      <h2>About me</h2>
+      <p>When I'm not reading about telescopes, I'm a Pre-Business student at BYU focused on finance: FP&amp;A, financial modeling and analytics. You can find my full résumé, education and experience on my professional site.</p>
+      <a class="btn ghost" href="../resume.html">View my résumé</a>
+      <a class="btn ghost" href="../index.html">Back to the portfolio</a>
+    </div>
+  </div>
+
+  <!-- Div: footer -->
+  <div class="site-footer">
+    <p>Hand-coded HTML and CSS, no frameworks. Illustrations by me. Video courtesy of NASA. <a href="#top">Back to top ↑</a></p>
+  </div>
+
+  <a class="back-to-top" href="#top" aria-label="Back to top">↑</a>
+</body>
+</html>

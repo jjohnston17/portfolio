@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Dashboard illustration">
+  <rect width="640" height="360" fill="#0f172a"/>
+  <rect x="24" y="24" width="592" height="40" rx="8" fill="#1e293b"/>
+  <circle cx="48" cy="44" r="7" fill="#f87171"/><circle cx="70" cy="44" r="7" fill="#fbbf24"/><circle cx="92" cy="44" r="7" fill="#34d399"/>
+  <rect x="24" y="80" width="180" height="110" rx="10" fill="#1e293b"/>
+  <text x="44" y="120" font-family="Arial, sans-serif" font-size="14" fill="#94a3b8">Revenue</text>
+  <text x="44" y="160" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#f8fafc">$1.2M</text>
+  <rect x="220" y="80" width="180" height="110" rx="10" fill="#1e293b"/>
+  <text x="240" y="120" font-family="Arial, sans-serif" font-size="14" fill="#94a3b8">Growth</text>
+  <text x="240" y="160" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#38bdf8">+18%</text>
+  <rect x="416" y="80" width="200" height="256" rx="10" fill="#1e293b"/>
+  <circle cx="516" cy="190" r="62" fill="none" stroke="#334155" stroke-width="22"/>
+  <circle cx="516" cy="190" r="62" fill="none" stroke="#38bdf8" stroke-width="22" stroke-dasharray="250 400" transform="rotate(-90 516 190)"/>
+  <circle cx="516" cy="190" r="62" fill="none" stroke="#a78bfa" stroke-width="22" stroke-dasharray="90 400" stroke-dashoffset="-250" transform="rotate(-90 516 190)"/>
+  <rect x="24" y="206" width="376" height="130" rx="10" fill="#1e293b"/>
+  <polyline points="44,310 90,290 136,300 182,262 228,272 274,236 320,246 380,222" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="44,320 90,312 136,316 182,296 228,300 274,284 320,290 380,270" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+</svg>

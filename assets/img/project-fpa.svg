@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Spreadsheet financial model illustration">
+  <rect width="640" height="360" fill="#f8fafc"/>
+  <rect x="0" y="0" width="640" height="44" fill="#166534"/>
+  <text x="24" y="29" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#fff">FP&amp;A_Model.xlsx</text>
+  <g font-family="Consolas, Menlo, monospace" font-size="14" fill="#334155">
+    <rect x="24" y="64" width="592" height="30" fill="#e2e8f0"/>
+    <text x="36" y="84" font-weight="700">Line item</text><text x="300" y="84" font-weight="700">Budget</text><text x="410" y="84" font-weight="700">Actual</text><text x="520" y="84" font-weight="700">Var %</text>
+    <text x="36" y="122">Inventory</text><text x="300" y="122">1,240,000</text><text x="410" y="122">1,228,400</text><text x="520" y="122" fill="#16a34a">-0.9%</text>
+    <text x="36" y="156">Warranty reserve</text><text x="300" y="156">310,000</text><text x="410" y="156">342,700</text><text x="520" y="156" fill="#dc2626">+10.5%</text>
+    <text x="36" y="190">COGS</text><text x="300" y="190">2,880,000</text><text x="410" y="190">2,851,200</text><text x="520" y="190" fill="#16a34a">-1.0%</text>
+    <text x="36" y="224">Operating income</text><text x="300" y="224">905,000</text><text x="410" y="224">931,500</text><text x="520" y="224" fill="#16a34a">+2.9%</text>
+  </g>
+  <g stroke="#e2e8f0"><line x1="24" y1="132" x2="616" y2="132"/><line x1="24" y1="166" x2="616" y2="166"/><line x1="24" y1="200" x2="616" y2="200"/><line x1="24" y1="234" x2="616" y2="234"/></g>
+  <rect x="504" y="140" width="100" height="24" fill="none" stroke="#dc2626" stroke-width="2.5" rx="3"/>
+  <g transform="translate(24 260)">
+    <rect width="592" height="80" rx="8" fill="#ecfdf5"/>
+    <polyline points="20,60 100,48 180,52 260,34 340,38 420,22 500,26 570,12" fill="none" stroke="#16a34a" stroke-width="3"/>
+  </g>
+</svg>
