@@ -83,6 +83,7 @@ footer a:hover { color: #fff; }
 /* Résumé page */
 .resume-header { background: linear-gradient(160deg, #0b1120 0%, #1e3a8a 100%); color: #fff; padding: 8rem 0 4rem; }
 .resume-header .lead { color: #cbd5e1; }
+.resume-photo { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; border: 4px solid rgba(255,255,255,.85); box-shadow: 0 16px 40px rgba(0,0,0,.35); }
 .resume-sidebar { position: sticky; top: 90px; }
 .resume-sidebar .list-group-item { border: 0; padding: .5rem 0; background: transparent; }
 .resume-sidebar .list-group-item.active { background: transparent; color: var(--brand); font-weight: 600; }
